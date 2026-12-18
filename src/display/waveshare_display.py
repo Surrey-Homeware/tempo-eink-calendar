@@ -82,7 +82,7 @@ class WaveshareDisplay(AbstractDisplay):
                 write=True)
 
 
-    def display_image(self, image, image_settings=[]):
+    def display_image(self, image, image_settings=[], region=None):
         
         """
         Displays an image on the Waveshare display.
