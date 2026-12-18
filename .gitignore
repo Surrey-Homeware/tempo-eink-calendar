@@ -165,3 +165,7 @@ cython_debug/
 
 # Development artifacts
 mock_display_output/
+
+# Generated display images
+src/static/images/current_image.png
+src/static/images/current_preview.png

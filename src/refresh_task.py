@@ -7,6 +7,7 @@ import pytz
 from datetime import datetime, timezone
 from plugins.plugin_registry import get_plugin_instance
 from utils.image_utils import compute_image_hash
+from utils.clock_utils import get_clock_settings, seconds_until_next_tick
 from model import RefreshInfo, PlaylistManager
 from PIL import Image
 
@@ -82,8 +83,12 @@ class RefreshTask:
                         first_run = False
                     else:
                         # Wait for sleep_time or until notified
-                        logging.info("Scheduling screen refresh in %s seconds", sleep_time)
-                        self.condition.wait(timeout=sleep_time)
+                        wait_time = sleep_time
+                        clock_wait = self._seconds_until_next_clock_tick()
+                        if clock_wait is not None:
+                            wait_time = min(sleep_time, clock_wait)
+                        logging.info("Scheduling screen refresh in %s seconds", wait_time)
+                        self.condition.wait(timeout=wait_time)
 
                     self.refresh_result = {}
                     self.refresh_event.clear()
@@ -135,6 +140,10 @@ class RefreshTask:
                         self.device_config.refresh_info = RefreshInfo(**refresh_info)
                         self.device_config.write_config()
 
+                    # Clock overlay: re-render the current image if the clock text/settings changed.
+                    # This deliberately leaves refresh_info alone so the plugin cycle is unaffected.
+                    self.display_manager.redraw_clock()
+
             except Exception as e:
                 logger.exception('Exception during refresh')
                 self.refresh_result["exception"] = e  # Capture exception
@@ -162,6 +171,14 @@ class RefreshTask:
         if self.running:
             with self.condition:
                 self.condition.notify_all()
+
+    def _seconds_until_next_clock_tick(self):
+        """Seconds until the clock should next be redrawn, or None if the clock is disabled."""
+        clock = get_clock_settings(self.device_config)
+        if not clock["enabled"]:
+            return None
+        # +1s so we wake just after the boundary and render the new minute, not the old one
+        return seconds_until_next_tick(clock["interval_minutes"], time.time()) + 1
 
     def _get_current_datetime(self):
         """Retrieves the current datetime based on the device's configured timezone."""

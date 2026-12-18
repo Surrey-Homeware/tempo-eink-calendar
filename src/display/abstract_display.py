@@ -8,6 +8,9 @@ class AbstractDisplay:
     These implementations will be device specific.
     """
 
+    # True if display_image() can refresh just a rectangle (see the `region` argument)
+    supports_partial_refresh = False
+
     def __init__(self, device_config):
         """
         Initializes the display manager with the provided device configuration.
@@ -30,7 +33,7 @@ class AbstractDisplay:
         """
         raise NotImplementedError("Method 'initialize_display(...) must be provided in a subclass.")
 
-    def display_image(self, image, image_settings=[]):
+    def display_image(self, image, image_settings=[], region=None):
         """
         Abstract method to display an image on the screen.  Implementations of this
         method should handle the device specific operations.
@@ -38,6 +41,9 @@ class AbstractDisplay:
         Args:
             image (PIL.Image): The image to be displayed.
             image_settings (list, optional): List of settings to modify how the image is displayed.
+            region (tuple, optional): (x, y, width, height) of the only part of the screen that
+                changed. Displays with supports_partial_refresh refresh just this rectangle; all
+                others ignore it and refresh everything.
 
         Raises:
             NotImplementedError: If not implemented in a subclass.
