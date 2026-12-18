@@ -238,12 +238,19 @@
         </div>
 
         <div class="form-row">
-          <label for="clockMargin" class="form-label">Clock Margin</label>
-          <input type="number" id="clockMargin" name="clockMargin" class="form-input" inputmode="numeric"
-                 min="0" max="{{ clock_max_margin }}" value="{{ clock.margin }}" />
+          <label for="clockMargin" class="form-label">Clock Margins</label>
+          <div class="grid-inline">
+            <span class="muted">Left / right (px)</span>
+            <span class="muted">Top / bottom (px)</span>
+            <input type="number" id="clockMargin" name="clockMargin" class="form-input" inputmode="numeric"
+                   min="0" max="{{ clock_max_margin }}" value="{{ clock.margin }}" />
+            <input type="number" id="clockMarginV" name="clockMarginV" class="form-input" inputmode="numeric"
+                   min="0" max="{{ clock_max_margin }}" value="{{ clock.margin_vertical }}" />
+          </div>
           <span class="muted">
             Gap in pixels between the screen edge and the clock text. The calendar's own content stops 16 px
-            from the edge, so the default of 8 puts the clock halfway between the two.
+            from the side edges, so the default of 8 puts the clock halfway between the two. Raise the
+            top/bottom value if the frame hides the clock.
           </span>
         </div>
 

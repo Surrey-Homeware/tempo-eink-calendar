@@ -152,12 +152,12 @@ class DisplayManager:
         return (time.monotonic() - self._last_full_refresh) < FULL_REFRESH_INTERVAL_SECONDS
 
     def _wanted_clock(self):
-        """Returns (lines, position, margin) for the clock as it should be shown now, or None if disabled."""
+        """Returns (lines, position, margin, margin_vertical) for the clock as it should be shown now, or None if disabled."""
         clock = get_clock_settings(self.device_config)
         if not clock["enabled"]:
             return None
         lines = clock_lines(clock, get_now(self.device_config))
-        return (lines, clock["position"], clock["margin"])
+        return (lines, clock["position"], clock["margin"], clock["margin_vertical"])
 
     def _render(self, base_image, image_settings, partial_ok=False):
         """Applies the clock overlay and display processing, then sends the result to the device.

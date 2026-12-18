@@ -7,7 +7,7 @@ Settings live under the ``clock`` key of the device config::
         "show_time": true,  "time_format": "HH:MM",      "time_font_size": 22,
         "interval_minutes": 5,
         "position": "top-right",
-        "margin": 8,
+        "margin": 8, "margin_vertical": 8,
         "partial_refresh": true
     }
 
@@ -49,9 +49,11 @@ DEFAULT_CLOCK = {
     "time_font_size": 22,
     "interval_minutes": 5,
     "position": "top-right",
-    # Gap between the screen edge and the clock text, in pixels of the 480-wide image. The calendar's
-    # own content stops 16 px from the edge, so 8 puts the clock halfway between it and the screen edge.
+    # Gap between the screen edge and the clock text, in pixels of the 480-wide image: "margin" for the
+    # left/right edge, "margin_vertical" for the top/bottom edge. The calendar's own content stops 16 px
+    # from the side edges, so 8 puts the clock halfway between it and the screen edge.
     "margin": 8,
+    "margin_vertical": 8,
     "partial_refresh": True,
 }
 
@@ -107,6 +109,9 @@ def get_clock_settings(device_config):
         # Older configs had a single on/off switch and one combined format: show both then
         if "show_date" not in stored and "show_time" not in stored and stored.get("enabled"):
             settings["show_date"] = settings["show_time"] = True
+        # Older configs had a single margin for every edge
+        if "margin_vertical" not in stored and "margin" in stored:
+            settings["margin_vertical"] = stored["margin"]
     settings["enabled"] = bool(settings["show_date"] or settings["show_time"])
     return settings
 
@@ -148,7 +153,8 @@ def parse_clock_form(form, partial_supported=False):
     time_format = _parse_format(form, "clockTimeFormat", "Time")
     date_size = _parse_int(form, "clockDateSize", "Date font size", MIN_FONT_SIZE, MAX_FONT_SIZE)
     time_size = _parse_int(form, "clockTimeSize", "Time font size", MIN_FONT_SIZE, MAX_FONT_SIZE)
-    margin = _parse_int(form, "clockMargin", "Margin", 0, MAX_MARGIN)
+    margin = _parse_int(form, "clockMargin", "Horizontal margin", 0, MAX_MARGIN)
+    margin_vertical = _parse_int(form, "clockMarginV", "Vertical margin", 0, MAX_MARGIN)
 
     # The checkbox only exists when the display supports partial refresh
     partial = bool(form.get("clockPartial")) if partial_supported else True
@@ -173,6 +179,7 @@ def parse_clock_form(form, partial_supported=False):
         "interval_minutes": interval,
         "position": position,
         "margin": margin,
+        "margin_vertical": margin_vertical,
         "partial_refresh": partial,
     }
 
@@ -217,17 +224,18 @@ def _font(size):
     return font if font is not None else ImageFont.load_default(size)
 
 
-def draw_clock(image, lines, position, margin):
+def draw_clock(image, lines, position, margin, margin_vertical):
     """Return a copy of ``image`` with the clock lines drawn in the given corner.
 
     ``lines`` is the result of clock_lines() (the third item of each line is a format string
-    here). The text sits ``margin`` pixels from the screen edges (scaled with the image size,
-    8 px = half the calendar's own 16 px edge gap on a 480 px wide image) on a white backing.
+    here). The text sits ``margin`` pixels from the left/right screen edge and ``margin_vertical``
+    from the top/bottom one (scaled with the image size, 8 px = half the calendar's own 16 px edge
+    gap on a 480 px wide image), on a white backing.
     """
     img = image.convert("RGB") if image.mode != "RGB" else image.copy()
     width, height = img.size
     scale = min(width, height) / 480
-    margin = round(margin * scale)
+    margin, margin_vertical = round(margin * scale), round(margin_vertical * scale)
     pad, gap = round(4 * scale), round(2 * scale)
 
     draw = ImageDraw.Draw(img)
@@ -243,7 +251,7 @@ def draw_clock(image, lines, position, margin):
     block_h = sum(m[6] for m in measured) + gap * (len(measured) - 1)
     left_side = position.endswith("left")
     x0 = margin if left_side else width - margin - block_w
-    y0 = margin if position.startswith("top") else height - margin - block_h
+    y0 = margin_vertical if position.startswith("top") else height - margin_vertical - block_h
 
     # White backing so the clock stays readable over the calendar and a partial refresh repaints cleanly
     draw.rectangle((x0 - pad, y0 - pad, x0 + block_w + pad - 1, y0 + block_h + pad - 1), fill="white")
