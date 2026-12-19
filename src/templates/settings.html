@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>System Settings</title>
 
-  <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='styles/main.css') }}"/>
+  <script src="{{ url_for('static', filename='scripts/theme.js') }}"></script>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='styles/main.css') }}"/>
 
   <script src="{{ url_for('static', filename='scripts/response_modal.js') }}"></script>
   <script>
@@ -75,7 +76,8 @@
 <body>
   <!-- Top bar -->
   <header class="app-header">
-    <div class="container header-inner">
+    <div class="container header-inner settings-page">
+     <div class="header-span">
       <div class="header-left">
         <h1 class="title">System Settings</h1>
       </div>
@@ -93,10 +95,11 @@
           <span>Shutdown</span>
         </button>
       </div>
+     </div>
     </div>
   </header>
 
-  <main class="container main-grid">
+  <main class="container main-grid settings-page">
     <section class="card settings-card">
       <div class="card-head">
         <h2 class="section-title">Device</h2>
@@ -172,19 +175,7 @@
 
         <!-- Clock overlay -->
         <div class="form-row">
-          <label class="form-label">Date &amp; Time Overlay</label>
-          <label class="check-row slim">
-            <input type="checkbox" id="clockShowDate" name="clockShowDate" {% if clock.show_date %}checked{% endif %}>
-            <span>Show date</span>
-          </label>
-          <div class="grid-inline">
-            <span class="muted">Date format</span>
-            <span class="muted">Font size (px)</span>
-            <input type="text" id="clockDateFormat" name="clockDateFormat" class="form-input" maxlength="50"
-                   placeholder="YYYY-MM-DD" value="{{ clock.date_format }}" />
-            <input type="number" id="clockDateSize" name="clockDateSize" class="form-input" inputmode="numeric"
-                   min="{{ clock_min_font }}" max="{{ clock_max_font }}" value="{{ clock.date_font_size }}" />
-          </div>
+          <label class="form-label">Clock Overlay</label>
           <label class="check-row slim">
             <input type="checkbox" id="clockShowTime" name="clockShowTime" {% if clock.show_time %}checked{% endif %}>
             <span>Show time</span>
@@ -200,7 +191,7 @@
           <span class="muted">
             Tokens: YYYY YY MMMM MMM MM DD dddd ddd HH (24h) hh (12h) mm ss A (AM/PM). "MM" right after "HH:" is minutes.
             Put literal text in [brackets], e.g. [Updated] HH:MM. strftime codes such as %H:%M also work.
-            The date is shown above the time.
+            To show the date, set the calendar's title format instead (calendar settings).
           </span>
         </div>
 
@@ -316,7 +307,30 @@
         </button>
       </div>
     </section>
+
+    <!-- Appearance: applies immediately and is remembered by this browser (no Save needed) -->
+    <section class="card settings-card">
+      <div class="card-head">
+        <h2 class="section-title">Appearance</h2>
+      </div>
+      <div class="card-body form settings-form">
+        <div class="form-row">
+          <label for="themeChoice" class="form-label">Theme</label>
+          <select id="themeChoice" class="form-input" onchange="setTheme(this.value)">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="system">Match this device</option>
+          </select>
+          <span class="muted">
+            Changes the look of this web interface only, not the e-ink display. The choice is applied right away and
+            is remembered by this browser (each device or browser you use keeps its own).
+          </span>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <script>document.getElementById('themeChoice').value = getThemeChoice();</script>
 
   {% include 'response_modal.html' %}
 </body>

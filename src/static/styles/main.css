@@ -28,15 +28,69 @@
   --pill-text:#002b6b;
 
   --focus: 0 0 0 3px rgba(0,122,255,0.3);
+
+  --field-bg:#ffffff;       /* inputs, outline buttons, check rows */
+  --body-top:#ffffff;       /* top of the page background gradient */
+  --hover:#f8f8f8;
+  --active:#f1f1f1;
+  --chip-bg:#f1f1f4;
+  --chip-border:#e1e1e6;
+  --track:#e9e9ee;
+  --header-bg: rgba(255,255,255,0.7);
+  --toast-bg: rgba(255,255,255,0.9);
+  --pill-border:#cfe0ff;
+  --err-bg:#fff1f1;
+  --err-border:#ffd7d7;
+  --err-text:#9b1c1c;
+  color-scheme: light;
+}
+
+/* Dark theme: set on <html data-theme="dark"> by scripts/theme.js */
+:root[data-theme="dark"]{
+  --bg:#101012;
+  --surface:#1c1c1e;
+  --surface-2:#242426;
+  --text:#f5f5f7;
+  --text-subtle:#a1a1a8;
+  --border:#38383c;
+  --shadow: 0 8px 28px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.4);
+
+  --brand:#0a84ff;
+  --brand-pressed:#0a6fd6;
+  --brand-bg:#12294d;
+
+  --quiet-hover:#ffffff14;
+  --outline:#505056;
+
+  --pill:#16294a;
+  --pill-text:#cfe0ff;
+
+  --focus: 0 0 0 3px rgba(10,132,255,0.45);
+
+  --field-bg:#2a2a2d;
+  --body-top:#1c1c1e;
+  --hover:#323236;
+  --active:#3a3a3f;
+  --chip-bg:#2c2c30;
+  --chip-border:#3f3f44;
+  --track:#3a3a3f;
+  --header-bg: rgba(28,28,30,0.75);
+  --toast-bg: rgba(36,36,38,0.95);
+  --pill-border:#2c4a80;
+  --err-bg:#3a1d1d;
+  --err-border:#6b2b2b;
+  --err-text:#ffa8a8;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
+html { background: var(--bg); }  /* fills below the body gradient on tall pages */
 
 body{
   margin:0;
   color:var(--text);
-  background: linear-gradient(180deg, #fff 0%, var(--bg) 100%);
+  background: linear-gradient(180deg, var(--body-top) 0%, var(--bg) 100%);
   font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, "Segoe UI", Roboto, sans-serif;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -51,7 +105,7 @@ body{
 
 .app-header{
   backdrop-filter: saturate(180%) blur(12px);
-  background: rgba(255,255,255,0.7);
+  background: var(--header-bg);
   border-bottom: 1px solid var(--border);
   position: sticky; top:0; z-index: 10;
 }
@@ -75,11 +129,35 @@ body{
 }
 
 /* Layout */
+/* Width of the main card relative to the side column (1fr). Raise a value to widen that page's card;
+   the Live Preview page and the settings/configuration pages are set separately. */
 .main-grid{
+  --main-card-width: 2fr;
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: var(--main-card-width) 1fr;
   gap: var(--gap-lg);
   padding: 28px 0 40px;
+}
+.main-grid.settings-page > .card{ grid-column: 1; }  /* stack cards in the main column, not the side one */
+.main-grid.preview-page{ --main-card-width: 2fr; }   /* Live Preview (playlist page) */
+.main-grid.settings-page,
+.header-inner.settings-page{ --main-card-width: 6fr; }  /* device settings and plugin configuration pages */
+
+/* On those pages the title bar uses the same columns as the card, so the title lines up with the card's left
+   edge and the buttons with its right edge. */
+.header-inner.settings-page{
+  display: grid;
+  grid-template-columns: var(--main-card-width) 1fr;
+  gap: var(--gap-lg);
+  padding: 0;
+}
+.header-inner.settings-page > .header-span{
+  grid-column: 1;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-width: 0;
+}
+@media (max-width: 960px){
+  .header-inner.settings-page{ grid-template-columns: 1fr; padding: 0 20px; }
 }
 @media (max-width: 960px){
   .main-grid{ grid-template-columns: 1fr; }
@@ -163,12 +241,12 @@ body{
 .btn-primary:active{ background: var(--brand-pressed); transform: translateY(1px); }
 
 .btn-outline{
-  background: #fff;
+  background: var(--field-bg);
   color: var(--text);
   border-color: var(--outline);
 }
-.btn-outline:hover{ background: #f8f8f8; }
-.btn-outline:active{ background: #f1f1f1; transform: translateY(1px); }
+.btn-outline:hover{ background: var(--hover); }
+.btn-outline:active{ background: var(--active); transform: translateY(1px); }
 
 .btn-quiet{
   background: transparent;
@@ -215,12 +293,12 @@ body{
   font-weight: 600;
   color: var(--pill-text);
   background: var(--pill);
-  border: 1px solid #cfe0ff;
+  border: 1px solid var(--pill-border);
   border-radius: 999px;
 }
 .pill-muted{
-  background: #f1f1f4;
-  border-color: #e1e1e6;
+  background: var(--chip-bg);
+  border-color: var(--chip-border);
   color: var(--text-subtle);
 }
 
@@ -276,7 +354,7 @@ body{
   max-width: min(520px, 90vw);
   padding: 12px 14px 12px 12px;
 
-  background: rgba(255,255,255,0.9);
+  background: var(--toast-bg);
   backdrop-filter: saturate(180%) blur(12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -307,7 +385,7 @@ body{
   place-items: center;
   width: 28px; height: 28px;
   border-radius: 50%;
-  background: #f1f1f4;
+  background: var(--chip-bg);
   color: var(--text-subtle);
   border: 1px solid var(--border);
 }
@@ -342,13 +420,13 @@ body{
 /* SUCCESS */
 .response-modal.success .response-modal-content,
 .response-modal .response-modal-content.success{
-  border-color: #cfe0ff;
+  border-color: var(--pill-border);
   box-shadow: var(--shadow);
 }
 .response-modal.success .toast-icon,
 .response-modal .response-modal-content.success .toast-icon{
   background: var(--pill);
-  border-color: #cfe0ff;
+  border-color: var(--pill-border);
   color: var(--pill-text);
 }
 .response-modal.success .toast-message,
@@ -359,14 +437,14 @@ body{
 /* FAILURE */
 .response-modal.failure .response-modal-content,
 .response-modal .response-modal-content.failure{
-  border-color: #ffd7d7;
+  border-color: var(--err-border);
   box-shadow: var(--shadow);
 }
 .response-modal.failure .toast-icon,
 .response-modal .response-modal-content.failure .toast-icon{
-  background: #fff1f1;
-  border-color: #ffd7d7;
-  color: #9b1c1c;
+  background: var(--err-bg);
+  border-color: var(--err-border);
+  color: var(--err-text);
 }
 .response-modal.failure .toast-message,
 .response-modal .response-modal-content.failure .toast-message{
@@ -405,6 +483,18 @@ body{
   align-items: center;
   gap: 12px;
 }
+/* Help text inside a label/input row runs along the full width, under both columns */
+.form-row > .muted{ grid-column: 1 / -1; }
+/* Short help text: class="muted hint" keeps it in the right column, lined up under the inputs */
+.form-row > .muted.hint{ grid-column: 2; font-size: 0.9em; }
+/* Rows with several parts (label, checkbox, inputs, help text): every control sits in the right column under
+   the label's row, instead of auto-flowing into the narrow label column. */
+.form-row > .form-label ~ :not(.muted){ grid-column: 2; }
+.form-row > .form-label ~ .check-row.slim{ justify-self: start; }
+@media (max-width: 720px){
+  .form-row > .form-label ~ :not(.muted){ grid-column: 1; }
+  .form-row > .muted.hint{ grid-column: 1; }
+}
 .form-row.nowrap .range-pair{ display: inline-flex; align-items: center; gap: 8px; }
 
 @media (max-width: 720px){
@@ -429,7 +519,7 @@ body{
   appearance: none;
   width: 100%;
   padding: 10px 12px;
-  background: #fff;
+  background: var(--field-bg);
   border: 1px solid var(--outline);
   border-radius: 12px;
   color: var(--text);
@@ -452,7 +542,7 @@ body{
 .stack{ display: grid; gap: 10px; }
 .calendar-entry{
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto auto 1fr auto;
   gap: 10px;
   align-items: center;
   padding: 10px;
@@ -466,7 +556,7 @@ body{
   width: 36px; height: 36px;
   padding: 0; border: 1px solid var(--outline);
   border-radius: 10px;
-  background: #fff; cursor: pointer;
+  background: var(--field-bg); cursor: pointer;
 }
 .color-picker::-webkit-color-swatch-wrapper{ padding: 2px; border-radius: 8px; }
 .color-picker::-webkit-color-swatch{ border: none; border-radius: 8px; }
@@ -477,7 +567,7 @@ body{
   display: grid; place-items: center;
   border-radius: 10px;
   border: 1px solid var(--outline);
-  background: #fff; cursor: pointer;
+  background: var(--field-bg); cursor: pointer;
   font-size: 16px; line-height: 1;
   transition: background .15s ease, transform .06s ease;
 }
@@ -507,7 +597,7 @@ body{
 }
 .segmented button:hover{ background: var(--quiet-hover); color: var(--text); }
 .segmented button.active{
-  background: #fff;
+  background: var(--field-bg);
   color: var(--text);
   border: 1px solid var(--outline);
 }
@@ -522,7 +612,7 @@ body{
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--field-bg);
 }
 .check-inline{ display: inline-grid; grid-auto-flow: column; align-items: center; gap: 10px; }
 .color-inline{ margin-left: auto; }
@@ -563,7 +653,7 @@ body{
 .help-chip{
   display:inline-grid; place-items:center;
   width:28px; height:28px; border-radius:999px;
-  border:1px solid var(--border); background:#fff; color:var(--text-subtle);
+  border:1px solid var(--border); background:var(--field-bg); color:var(--text-subtle);
   font-weight:700; margin-right:6px;
 }
 
@@ -594,7 +684,7 @@ body{
   background: var(--surface-2);
   border:0; cursor:pointer; font-weight:700;
 }
-.collapsible-header:hover{ background:#f7f7f9; }
+.collapsible-header:hover{ background: var(--hover); }
 .collapsible-header:focus-visible{ outline:none; box-shadow: var(--focus); }
 .collapsible-content{
   padding: 12px 16px 16px;
@@ -610,13 +700,13 @@ body{
 .slider-wrap{ display:grid; grid-template-columns: auto 1fr; gap:10px; align-items:center; }
 .slider-value{
   display:inline-block; min-width:42px; text-align:center;
-  padding:6px 8px; background:#fff; border:1px solid var(--outline);
+  padding:6px 8px; background:var(--field-bg); border:1px solid var(--outline);
   border-radius: 999px; font-weight:600; color:var(--text);
 }
 
 .range{
   appearance:none; width:100%; height:6px; border-radius:999px;
-  background: #e9e9ee; outline:none;
+  background: var(--track); outline:none;
 }
 .range::-webkit-slider-thumb{
   appearance:none; width:18px; height:18px; border-radius:50%;
@@ -627,11 +717,34 @@ body{
   width:18px; height:18px; border-radius:50%;
   background: var(--brand); border:2px solid #fff;
 }
-.range::-webkit-slider-runnable-track{ height:6px; border-radius:999px; background: #e9e9ee; }
-.range::-moz-range-track{ height:6px; border-radius:999px; background: #e9e9ee; }
+.range::-webkit-slider-runnable-track{ height:6px; border-radius:999px; background: var(--track); }
+.range::-moz-range-track{ height:6px; border-radius:999px; background: var(--track); }
 
 /* ----- Check rows (compact variant) ----- */
 .check-row.slim{
-  padding:6px 10px; border-radius:999px; border:1px solid var(--border); background:#fff;
+  padding:6px 10px; border-radius:999px; border:1px solid var(--border); background:var(--field-bg);
 }
 .check-row.slim input[type="checkbox"]{ width:18px; height:18px; accent-color: var(--brand); }
+
+/* ----- On/off switch (used on each calendar link) ----- */
+.switch{ position: relative; display: inline-block; width: 42px; height: 24px; flex: none; cursor: pointer; }
+.switch input{ position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.switch-slider{
+  position: absolute; inset: 0; border-radius: 999px;
+  background: var(--track); transition: background .15s ease;
+}
+.switch-slider::before{
+  content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s ease;
+}
+.switch input:checked + .switch-slider{ background: var(--brand); }
+.switch input:checked + .switch-slider::before{ transform: translateX(18px); }
+.switch input:focus-visible + .switch-slider{ box-shadow: var(--focus); }
+
+/* A calendar link that is switched off: dimmed, but still editable */
+.calendar-entry.disabled .color-picker,
+.calendar-entry.disabled input[name="calendarURLs[]"]{ opacity: .45; }
+
+/* Two check rows side by side, e.g. inside a form-row's right column */
+.check-pair{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.check-tripple{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
