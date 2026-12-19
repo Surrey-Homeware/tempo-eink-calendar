@@ -49,6 +49,12 @@ class BasePlugin:
     def generate_image(self, settings, device_config):
         raise NotImplementedError("generate_image must be implemented by subclasses")
 
+    def validate_settings(self, settings):
+        """Raise ValueError with a user-facing message if the plugin settings are not valid.
+
+        Called before settings are saved or used for an update. The default accepts everything.
+        """
+
     def get_plugin_id(self):
         return self.config.get("id")
 

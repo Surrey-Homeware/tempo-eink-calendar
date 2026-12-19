@@ -1,9 +1,8 @@
-"""Date/time overlay ("clock") that is drawn on top of the displayed image.
+"""Time overlay ("clock") that is drawn on top of the displayed image.
 
 Settings live under the ``clock`` key of the device config::
 
     "clock": {
-        "show_date": true,  "date_format": "YYYY-MM-DD", "date_font_size": 16,
         "show_time": true,  "time_format": "HH:MM",      "time_font_size": 22,
         "interval_minutes": 5,
         "position": "top-right",
@@ -11,23 +10,22 @@ Settings live under the ``clock`` key of the device config::
         "partial_refresh": true
     }
 
-The date is drawn above the time, aligned to the side of the screen the clock is
-in. Clock updates use a partial refresh (only the changed pixels) when the display
-supports it (Inky Impression Spectra 6 with inky >= 2.7.0), so the date, which only
-changes at midnight, is left alone on every other update. Without partial refresh
+The calendar draws the date itself (its title can use a date format, see the calendar
+plugin). Clock updates use a partial refresh (only the changed pixels) when the display
+supports it (Inky Impression Spectra 6 with inky >= 2.7.0). Without partial refresh
 every update is a full ~12 s panel refresh, which is why the interval has a larger
 minimum then. Partial refreshes slowly fade colours, so a full refresh is done at
 least every FULL_REFRESH_INTERVAL_SECONDS.
 """
 import logging
 import math
-import re
 from datetime import datetime
 
 import pytz
 from PIL import ImageChops, ImageDraw, ImageFont
 
 from utils.app_utils import get_font
+from utils.date_format import MAX_FORMAT_LENGTH, format_time
 
 logger = logging.getLogger(__name__)
 
@@ -36,14 +34,10 @@ MIN_INTERVAL_MINUTES = 3          # full refreshes
 MIN_INTERVAL_MINUTES_PARTIAL = 1  # partial refreshes
 FULL_REFRESH_INTERVAL_SECONDS = 60 * 60
 MAX_INTERVAL_MINUTES = 24 * 60
-MAX_FORMAT_LENGTH = 50
 MIN_FONT_SIZE, MAX_FONT_SIZE = 8, 100
 MAX_MARGIN = 200
 
 DEFAULT_CLOCK = {
-    "show_date": False,
-    "date_format": "YYYY-MM-DD",
-    "date_font_size": 16,
     "show_time": False,
     "time_format": "HH:MM",
     "time_font_size": 22,
@@ -57,62 +51,19 @@ DEFAULT_CLOCK = {
     "partial_refresh": True,
 }
 
-# Tokens (moment.js style). Text inside [square brackets] is printed literally.
-_TOKEN_RE = re.compile(r"\[[^\]]*\]|YYYY|YY|MMMM|MMM|MM|DD|dddd|ddd|HH|hh|mm|ss|A")
-_TOKEN_TO_STRFTIME = {
-    "YYYY": "%Y", "YY": "%y",
-    "MMMM": "%B", "MMM": "%b", "MM": "%m",
-    "DD": "%d",
-    "dddd": "%A", "ddd": "%a",
-    "HH": "%H", "hh": "%I",
-    "mm": "%M", "ss": "%S",
-    "A": "%p",
-}
-
-
-def format_time(fmt, dt):
-    """Format ``dt`` using ``fmt``.
-
-    ``fmt`` uses tokens such as YYYY-MM-DD HH:MM. "MM" directly after "HH:" or
-    "hh:" means minutes, otherwise month, so the default "HH:MM" works as written.
-    A format containing '%' is passed to strftime as is.
-    """
-    if "%" in fmt:
-        return dt.strftime(fmt)
-
-    out = []
-    pos = 0
-    prev_token = None
-    for match in _TOKEN_RE.finditer(fmt):
-        between = fmt[pos:match.start()]
-        out.append(between)
-        token = match.group(0)
-        if token.startswith("["):
-            out.append(token[1:-1])
-            prev_token = None
-        else:
-            if token == "MM" and prev_token in ("HH", "hh") and between == ":":
-                token = "mm"
-            out.append(dt.strftime(_TOKEN_TO_STRFTIME[token]))
-            prev_token = token
-        pos = match.end()
-    out.append(fmt[pos:])
-    return "".join(out)
-
-
 def get_clock_settings(device_config):
     """Return the clock settings with defaults filled in, plus a derived ``enabled`` flag."""
     settings = dict(DEFAULT_CLOCK)
     stored = device_config.get_config("clock", default={})
     if isinstance(stored, dict):
         settings.update(stored)
-        # Older configs had a single on/off switch and one combined format: show both then
-        if "show_date" not in stored and "show_time" not in stored and stored.get("enabled"):
-            settings["show_date"] = settings["show_time"] = True
+        # Older configs had a single on/off switch (and a date line, since removed): show the time then
+        if "show_time" not in stored and stored.get("enabled"):
+            settings["show_time"] = True
         # Older configs had a single margin for every edge
         if "margin_vertical" not in stored and "margin" in stored:
             settings["margin_vertical"] = stored["margin"]
-    settings["enabled"] = bool(settings["show_date"] or settings["show_time"])
+    settings["enabled"] = bool(settings["show_time"])
     return settings
 
 
@@ -146,12 +97,9 @@ def parse_clock_form(form, partial_supported=False):
     decides the minimum update interval. Raises ValueError with a user-facing
     message if something is invalid.
     """
-    show_date = bool(form.get("clockShowDate"))
     show_time = bool(form.get("clockShowTime"))
 
-    date_format = _parse_format(form, "clockDateFormat", "Date")
     time_format = _parse_format(form, "clockTimeFormat", "Time")
-    date_size = _parse_int(form, "clockDateSize", "Date font size", MIN_FONT_SIZE, MAX_FONT_SIZE)
     time_size = _parse_int(form, "clockTimeSize", "Time font size", MIN_FONT_SIZE, MAX_FONT_SIZE)
     margin = _parse_int(form, "clockMargin", "Horizontal margin", 0, MAX_MARGIN)
     margin_vertical = _parse_int(form, "clockMarginV", "Vertical margin", 0, MAX_MARGIN)
@@ -170,9 +118,6 @@ def parse_clock_form(form, partial_supported=False):
         raise ValueError("Clock position is invalid")
 
     return {
-        "show_date": show_date,
-        "date_format": date_format,
-        "date_font_size": date_size,
         "show_time": show_time,
         "time_format": time_format,
         "time_font_size": time_size,
@@ -206,17 +151,14 @@ def _widest_text(fmt, font):
 
 
 def clock_lines(settings, now):
-    """The lines of the clock as a tuple of (text, font_size, widest_text), date first.
+    """The lines of the clock as a tuple of (text, font_size, widest_text).
 
     ``widest_text`` is only used to size the label so it does not change size as digits change.
     """
-    lines = []
-    for show, key, size_key in (("show_date", "date_format", "date_font_size"),
-                                ("show_time", "time_format", "time_font_size")):
-        if settings[show]:
-            fmt, size = settings[key], settings[size_key]
-            lines.append((format_time(fmt, now), size, fmt))
-    return tuple(lines)
+    if not settings["show_time"]:
+        return ()
+    fmt = settings["time_format"]
+    return ((format_time(fmt, now), settings["time_font_size"], fmt),)
 
 
 def _font(size):
