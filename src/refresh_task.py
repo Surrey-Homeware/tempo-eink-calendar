@@ -13,6 +13,8 @@ from PIL import Image
 
 logger = logging.getLogger(__name__)
 
+MANUAL_REFRESH_TIMEOUT_SECONDS = 600
+
 class RefreshTask:
     """Handles the logic for refreshing the display using a background thread."""
 
@@ -23,6 +25,7 @@ class RefreshTask:
         self.thread = None
         self.lock = threading.Lock()
         self.condition = threading.Condition(self.lock)
+        self._manual_refresh_lock = threading.Lock()   # only one manual refresh runs at a time
         self.running = False
         self.manual_update_request = ()
 
@@ -153,16 +156,24 @@ class RefreshTask:
     def manual_update(self, refresh_action):
         """Manually triggers an update for the specified plugin id and plugin settings by notifying the background process."""
         if self.running:
-            with self.condition:
-                self.manual_update_request = refresh_action
-                self.refresh_result = {}
-                self.refresh_event.clear()
+            # The request/result fields below are shared, so a second manual refresh must not start while one runs.
+            if not self._manual_refresh_lock.acquire(blocking=False):
+                raise RuntimeError("A refresh is already in progress, please wait for it to finish")
+            try:
+                with self.condition:
+                    self.manual_update_request = refresh_action
+                    self.refresh_result = {}
+                    self.refresh_event.clear()
 
-                self.condition.notify_all()  # Wake the thread to process manual update
+                    self.condition.notify_all()  # Wake the thread to process manual update
 
-            self.refresh_event.wait()
-            if self.refresh_result.get("exception"):
-                raise self.refresh_result.get("exception")
+                # Wait for the refresh, but not forever: a stuck refresh must not hold a web server thread for good
+                if not self.refresh_event.wait(timeout=MANUAL_REFRESH_TIMEOUT_SECONDS):
+                    raise RuntimeError("The refresh is taking too long. It may still finish; check the display in a few minutes")
+                if self.refresh_result.get("exception"):
+                    raise self.refresh_result.get("exception")
+            finally:
+                self._manual_refresh_lock.release()
         else:
             logger.warn("Background refresh task is not running, unable to do a manual update")
 

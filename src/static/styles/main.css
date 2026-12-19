@@ -261,7 +261,7 @@ body{
   position: relative;
   pointer-events: none;
 }
-.btn.is-loading .icon{ opacity: 0; }
+.btn.is-loading .icon{ display: none; }   /* the spinner takes the icon's place, after the label */
 .btn.is-loading::after{
   content: "";
   width: 16px; height: 16px;
@@ -270,7 +270,6 @@ body{
   border-radius: 50%;
   display: inline-block;
   animation: spin .8s linear infinite;
-  margin-left: -26px; /* keeps spinner where icon was */
 }
 @keyframes spin{ to { transform: rotate(360deg); } }
 

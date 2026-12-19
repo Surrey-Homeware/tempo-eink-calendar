@@ -18,6 +18,10 @@
             const original = refreshBtn.innerHTML;
             refreshBtn.disabled = true;
             refreshBtn.classList.add('is-loading');
+            // A refresh downloads the calendars, renders the page and redraws the e-ink panel: about 1-2 minutes on a Pi Zero
+            refreshBtn.querySelector('span').textContent = 'Refreshing, this takes 1-2 minutes…';
+            const refreshNote = document.getElementById('refresh-note');
+            if (refreshNote) refreshNote.hidden = false;
 
             try {
                 const response = await fetch("{{ url_for('plugin.display_plugin_instance') }}", {
@@ -44,6 +48,8 @@
                 refreshBtn.disabled = false;
                 refreshBtn.classList.remove('is-loading');
                 refreshBtn.innerHTML = original;
+                const note = document.getElementById('refresh-note');
+                if (note) note.hidden = true;
             }
         }
 
@@ -118,6 +124,9 @@
                     </svg>
                     <span>Refresh E-ink display now</span>
                 </button>
+                <p id="refresh-note" class="muted" hidden style="flex-basis:100%; margin:6px 0 0; text-align:right; font-size:0.9em;">
+                    The e-ink screen is updating. You can leave this page or keep using the others; it will finish on its own.
+                </p>
             </div>
         </section>
 

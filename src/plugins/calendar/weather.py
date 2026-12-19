@@ -11,6 +11,7 @@ Failing to reach the weather service is logged and gives no weather; it never br
 import logging
 import math
 import re
+import threading
 import time
 from datetime import timedelta
 
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 REQUEST_TIMEOUT_SECONDS = 10
+DEADLINE_SECONDS = 12   # hard limit for the whole weather lookup (the request timeout does not cover a stuck DNS lookup)
 CACHE_SECONDS = 30 * 60
 MAX_DAYS_AHEAD = 15   # Open-Meteo forecasts up to 16 days, counting today
 MAX_DAYS_BACK = 7
@@ -166,6 +168,29 @@ def _fetch_forecast(lat, lon, tz_name, units, start, end):
     return daily, hourly
 
 
+def _run_with_deadline(fn, seconds):
+    """Runs ``fn()`` and returns its result, re-raising its exception. Raises TimeoutError after ``seconds``.
+
+    A lookup that is still stuck then is abandoned in its (daemon) thread, so it can never hold up a refresh.
+    """
+    outcome = {}
+
+    def work():
+        try:
+            outcome["value"] = fn()
+        except BaseException as e:  # handed back to the caller below
+            outcome["error"] = e
+
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    if thread.is_alive():
+        raise TimeoutError(f"weather lookup took longer than {seconds} seconds")
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["value"]
+
+
 def build_weather(settings, tz, today, start, end):
     """Forecast for the days from ``start`` to ``end`` (dates), as (daily, hourly) dicts.
 
@@ -182,12 +207,18 @@ def build_weather(settings, tz, today, start, end):
         return {}, {}
 
     units = settings.get("weatherUnits") if settings.get("weatherUnits") in UNITS else "celsius"
-    try:
+    def lookup():
         lat, lon = resolve_location(settings.get("weatherLocation"))
         return _fetch_forecast(lat, lon, tz.zone, units, start, end)
+
+    try:
+        started = time.monotonic()
+        daily, hourly = _run_with_deadline(lookup, DEADLINE_SECONDS)
+        logger.info(f"Weather ready: {len(daily)} days, {len(hourly)} hours ({time.monotonic() - started:.1f} s)")
+        return daily, hourly
     except ValueError as e:
         raise RuntimeError(str(e))
-    except (requests.RequestException, KeyError) as e:
+    except (requests.RequestException, KeyError, TimeoutError) as e:
         logger.warning(f"Could not get weather, showing the calendar without it: {e}")
         return {}, {}
 
