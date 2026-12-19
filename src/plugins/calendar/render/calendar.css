@@ -111,6 +111,12 @@ table, tbody, thead, tr, th, td {
     line-height: 1;
 }
 
+/* Icons always follow the text size, whatever size the SVG file itself declares */
+.wx-icon svg {
+    width: 1em;
+    height: 1em;
+}
+
 .wx-entry {
     float: right;
     margin-left: 10px;

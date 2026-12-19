@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 24 24"
+     width="1em"
+     height="1em"
+     fill="none"
+     stroke="#000"
+     stroke-width="1.6"
+     stroke-linecap="round"
+     stroke-linejoin="round">
+  <g transform="translate(-1.5,-2.5) scale(.7)">
+  <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z" fill="#FFD500"/>
+  </g>
+  <g transform="translate(1.5,1.5)">
+  <path d="M7 19h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 11.4 3.8 3.8 0 0 0 7 19z" fill="#fff"/>
+  </g>
+</svg>

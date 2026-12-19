@@ -9,8 +9,8 @@ build_weather() returns the forecast for the days the calendar shows:
 Failing to reach the weather service is logged and gives no weather; it never breaks the calendar.
 """
 import logging
-import math
 import re
+import os
 import threading
 import time
 from datetime import timedelta
@@ -46,47 +46,33 @@ WEATHER_CODES = {
 NIGHT_ICONS = {"clear": "clear-night", "partly": "partly-night"}
 
 # --- Icons: small inline SVGs (no emoji font needed), using the display's colours -----------------------
-_INK, _SUN, _BLUE = "#000", "#FFD500", "#1A5CFF"
-_CLOUD = '<path d="M7 19h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 11.4 3.8 3.8 0 0 0 7 19z" fill="#fff"/>'
-_MOON = '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z" fill="%s"/>' % _SUN
+ICONS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "weather_icons")
+ICON_NAMES = ("clear", "clear-night", "partly", "partly-night", "cloudy", "fog", "drizzle", "rain", "snow", "thunder")
 
 
-def _rays(cx, cy, r_in, r_out, count=8):
-    lines = []
-    for i in range(count):
-        a = 2 * math.pi * i / count
-        lines.append('<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f"/>' % (
-            cx + r_in * math.cos(a), cy + r_in * math.sin(a), cx + r_out * math.cos(a), cy + r_out * math.sin(a)))
-    return "".join(lines)
+def load_icons():
+    """The weather icons as {name: svg text}, read from the weather_icons folder.
 
+    They are read on every render, so an edited icon shows up at the next refresh without a restart.
+    An icon whose file is missing or unreadable is left out (the weather is shown without its icon).
+    """
+    icons = {}
+    for name in ICON_NAMES:
+        path = os.path.join(ICONS_DIR, name + ".svg")
+        try:
+            with open(path, encoding="utf-8") as f:
+                svg = f.read()
+        except OSError as e:
+            logger.warning(f"Weather icon {name} could not be read: {e}")
+            continue
+        # editors add an XML declaration and comments, which can't go inside the page
+        svg = re.sub(r"<\?xml.*?\?>|<!--.*?-->|<!DOCTYPE[^>]*>", "", svg, flags=re.S).strip()
+        if svg.startswith("<svg"):
+            icons[name] = svg
+        else:
+            logger.warning(f"Weather icon {name} is not a valid SVG file, skipping it")
+    return icons
 
-def _svg(body):
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" '
-            'stroke="%s" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % (_INK, body))
-
-
-def _under_cloud(body):
-    return _svg('<g transform="translate(0,-3)">%s</g>%s' % (_CLOUD, body))
-
-
-ICONS = {
-    "clear": _svg('<circle cx="12" cy="12" r="4.2" fill="%s"/>%s' % (_SUN, _rays(12, 12, 6.8, 9.6))),
-    "clear-night": _svg(_MOON),
-    "partly": _svg('<circle cx="7.5" cy="8" r="3.4" fill="%s"/>%s<g transform="translate(1.5,1.5)">%s</g>'
-                   % (_SUN, _rays(7.5, 8, 5.5, 7.4), _CLOUD)),
-    "partly-night": _svg('<g transform="translate(-1.5,-2.5) scale(.7)">%s</g><g transform="translate(1.5,1.5)">%s</g>'
-                         % (_MOON, _CLOUD)),
-    "cloudy": _svg(_CLOUD),
-    "fog": _svg('<line x1="4" y1="8" x2="20" y2="8"/><line x1="6" y1="12" x2="22" y2="12"/>'
-                '<line x1="4" y1="16" x2="18" y2="16"/><line x1="7" y1="20" x2="20" y2="20"/>'),
-    "drizzle": _under_cloud(''.join('<circle cx="%s" cy="%s" r="1" fill="%s" stroke="none"/>' % (x, y, _BLUE)
-                                    for x, y in ((8, 19), (12, 21), (16, 19)))),
-    "rain": _under_cloud(''.join('<line x1="%s" y1="18" x2="%s" y2="22" stroke="%s"/>' % (x, x - 1.4, _BLUE)
-                                 for x in (9, 13, 17))),
-    "snow": _under_cloud(''.join('<circle cx="%s" cy="%s" r="1.3" fill="%s" stroke="none"/>' % (x, y, _BLUE)
-                                 for x, y in ((8, 19), (12, 21.5), (16, 19)))),
-    "thunder": _under_cloud('<polygon points="13.8,14.5 9,20.8 12.2,20.8 10.2,25 16,17.8 12.8,17.8" fill="%s"/>' % _SUN),
-}
 
 _geocode_cache = {}
 _forecast_cache = {}

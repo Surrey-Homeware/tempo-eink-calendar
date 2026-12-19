@@ -3,7 +3,7 @@ from utils.app_utils import resolve_path, get_font
 from plugins.base_plugin.base_plugin import BasePlugin
 from plugins.calendar.constants import LOCALE_MAP, FONT_SIZES
 from plugins.calendar.stream_ical import load_ics_in_date_range
-from plugins.calendar.weather import DISPLAY_MODES, ICONS, attach_event_weather, build_weather
+from plugins.calendar.weather import DISPLAY_MODES, attach_event_weather, build_weather, load_icons
 from utils.date_format import MAX_FORMAT_LENGTH, format_time
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 import tempfile
@@ -91,7 +91,7 @@ class Calendar(BasePlugin):
                 "daily": daily if weather_mode in ("day", "both") else {},
                 "entries": weather_mode in ("entry", "both"),
                 "show": {key: settings.get(f"weatherShow{key.capitalize()}") == "true" for key in ("icon", "temp", "desc")},
-                "icons": ICONS,
+                "icons": load_icons(),
             }
 
         # Custom title text, formatted from the current date. None keeps the calendar's own title.
