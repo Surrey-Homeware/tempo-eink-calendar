@@ -90,6 +90,7 @@ class Calendar(BasePlugin):
             weather = {
                 "daily": daily if weather_mode in ("day", "both") else {},
                 "entries": weather_mode in ("entry", "both"),
+                "onlyUntimed": settings.get("weatherDayUntimedOnly") == "true",
                 "show": {key: settings.get(f"weatherShow{key.capitalize()}") == "true" for key in ("icon", "temp", "desc")},
                 "icons": load_icons(),
             }

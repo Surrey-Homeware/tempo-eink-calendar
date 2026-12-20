@@ -144,6 +144,15 @@
       </div>
 
       <div class="form-row">
+        <span class="form-label"></span>
+        <label class="check-row">
+          <input type="checkbox" id="weatherDayUntimedOnly" name="weatherDayUntimedOnly" value="true"
+                 onclick="this.value=this.checked ? 'true' : 'false';">
+          <span>Day headers: only on days with no timed entries (e.g. all-day only)</span>
+        </label>
+      </div>
+
+      <div class="form-row">
         <label for="weatherUnits" class="form-label">Temperature</label>
         <select id="weatherUnits" name="weatherUnits" class="form-input">
           <option value="celsius">Celsius (&deg;C)</option>
@@ -343,6 +352,7 @@
 
             document.getElementById('weatherDisplay').value = pluginSettings.weatherDisplay || 'off';
             document.getElementById('weatherLocation').value = pluginSettings.weatherLocation || 'New York';
+            document.getElementById('weatherDayUntimedOnly').checked = pluginSettings.weatherDayUntimedOnly === 'true';
             document.getElementById('weatherUnits').value = pluginSettings.weatherUnits || 'celsius';
             // Unticked boxes are not saved, so only restore them once weather has been configured
             if (pluginSettings.weatherDisplay !== undefined) {

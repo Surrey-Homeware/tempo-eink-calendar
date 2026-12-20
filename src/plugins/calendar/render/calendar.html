@@ -51,6 +51,12 @@
         if (!weather) return;
         document.querySelectorAll('tr.fc-list-day').forEach(row => {
             const w = weather.daily[row.dataset.date];
+            if (weather.onlyUntimed) {
+                // Skip days that have an entry with a set time
+                for (let el = row.nextElementSibling; el && !el.classList.contains('fc-list-day'); el = el.nextElementSibling) {
+                    if (el.dataset.timed) return;
+                }
+            }
             const cushion = row.querySelector('.fc-list-day-cushion');
             const node = (w && cushion) ? weatherNode(w, true) : null;
             if (node) cushion.insertBefore(node, cushion.querySelector('.fc-list-day-side-text'));
@@ -100,6 +106,7 @@
             slotDuration: "01:00:00",
             eventDidMount: function(info) {
                 // Weather for the time of the entry, right aligned in its row
+                if (!info.event.allDay) info.el.dataset.timed = '1';
                 const w = info.event.extendedProps.weather;
                 if (weather && weather.entries && w) {
                     const cell = info.el.querySelector('.fc-list-event-title');
