@@ -10,6 +10,9 @@ class MockDisplay(AbstractDisplay):
 
     # Pretend to support partial refresh so the clock's partial-refresh logic can be tried without hardware
     supports_partial_refresh = True
+
+    # Tells the display manager to make the web preview look like the real panel (6 colours, dithered)
+    simulates_eink = True
     
     def __init__(self, device_config):
         self.device_config = device_config

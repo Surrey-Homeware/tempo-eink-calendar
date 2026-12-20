@@ -10,6 +10,7 @@ from PIL import Image
 
 from utils.clock_utils import (changed_region, clock_lines, draw_clock, get_clock_settings, get_now,
                                FULL_REFRESH_INTERVAL_SECONDS)
+from utils.eink_sim import simulate_eink
 from utils.image_utils import resize_image, change_orientation, apply_image_enhancement
 from display.mock_display import MockDisplay
 
@@ -169,7 +170,8 @@ class DisplayManager:
         image = draw_clock(base_image, *wanted) if wanted else base_image
 
         # Save the image with the clock on it (used for the web preview)
-        image.save(self.device_config.current_preview_file)
+        preview = simulate_eink(image) if getattr(self.display, "simulates_eink", False) else image
+        preview.save(self.device_config.current_preview_file)
 
         # Resize and adjust orientation
         image = change_orientation(image, self.device_config.get_config("orientation"))

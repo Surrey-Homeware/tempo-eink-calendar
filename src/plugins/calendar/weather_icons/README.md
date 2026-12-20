@@ -16,5 +16,5 @@ up at the next refresh (no restart needed). Open `preview.html` in a browser to 
 Notes
 - The icons are drawn at the size of the text next to them (22 px by default, set by `.wx-icon` in
   `render/calendar.css`); the `width`/`height` in the file don't matter, but keep a `viewBox`.
-- Use colours the e-ink panel can show: black, white, red, yellow, green and blue. Other colours get dithered.
+- Use colours the e-ink panel can show: black, white, red, yellow, green and blue. Anything else (greys, gradients, anti-aliased edges) is dithered into speckles of those colours, so flat fills look cleanest. `preview.html` shows each icon dithered the way the panel does it.
 - Keep the file names, they are what the calendar looks for. A missing file just means no icon for that weather.
