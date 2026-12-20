@@ -7,10 +7,13 @@ import pytz
 from datetime import datetime, timezone
 from plugins.plugin_registry import get_plugin_instance
 from utils.image_utils import compute_image_hash
+from utils.clock_utils import get_clock_settings, seconds_until_next_tick
 from model import RefreshInfo, PlaylistManager
 from PIL import Image
 
 logger = logging.getLogger(__name__)
+
+MANUAL_REFRESH_TIMEOUT_SECONDS = 600
 
 class RefreshTask:
     """Handles the logic for refreshing the display using a background thread."""
@@ -22,6 +25,7 @@ class RefreshTask:
         self.thread = None
         self.lock = threading.Lock()
         self.condition = threading.Condition(self.lock)
+        self._manual_refresh_lock = threading.Lock()   # only one manual refresh runs at a time
         self.running = False
         self.manual_update_request = ()
 
@@ -82,8 +86,12 @@ class RefreshTask:
                         first_run = False
                     else:
                         # Wait for sleep_time or until notified
-                        logging.info("Scheduling screen refresh in %s seconds", sleep_time)
-                        self.condition.wait(timeout=sleep_time)
+                        wait_time = sleep_time
+                        clock_wait = self._seconds_until_next_clock_tick()
+                        if clock_wait is not None:
+                            wait_time = min(sleep_time, clock_wait)
+                        logging.info("Scheduling screen refresh in %s seconds", wait_time)
+                        self.condition.wait(timeout=wait_time)
 
                     self.refresh_result = {}
                     self.refresh_event.clear()
@@ -135,6 +143,10 @@ class RefreshTask:
                         self.device_config.refresh_info = RefreshInfo(**refresh_info)
                         self.device_config.write_config()
 
+                    # Clock overlay: re-render the current image if the clock text/settings changed.
+                    # This deliberately leaves refresh_info alone so the plugin cycle is unaffected.
+                    self.display_manager.redraw_clock()
+
             except Exception as e:
                 logger.exception('Exception during refresh')
                 self.refresh_result["exception"] = e  # Capture exception
@@ -144,16 +156,24 @@ class RefreshTask:
     def manual_update(self, refresh_action):
         """Manually triggers an update for the specified plugin id and plugin settings by notifying the background process."""
         if self.running:
-            with self.condition:
-                self.manual_update_request = refresh_action
-                self.refresh_result = {}
-                self.refresh_event.clear()
+            # The request/result fields below are shared, so a second manual refresh must not start while one runs.
+            if not self._manual_refresh_lock.acquire(blocking=False):
+                raise RuntimeError("A refresh is already in progress, please wait for it to finish")
+            try:
+                with self.condition:
+                    self.manual_update_request = refresh_action
+                    self.refresh_result = {}
+                    self.refresh_event.clear()
 
-                self.condition.notify_all()  # Wake the thread to process manual update
+                    self.condition.notify_all()  # Wake the thread to process manual update
 
-            self.refresh_event.wait()
-            if self.refresh_result.get("exception"):
-                raise self.refresh_result.get("exception")
+                # Wait for the refresh, but not forever: a stuck refresh must not hold a web server thread for good
+                if not self.refresh_event.wait(timeout=MANUAL_REFRESH_TIMEOUT_SECONDS):
+                    raise RuntimeError("The refresh is taking too long. It may still finish; check the display in a few minutes")
+                if self.refresh_result.get("exception"):
+                    raise self.refresh_result.get("exception")
+            finally:
+                self._manual_refresh_lock.release()
         else:
             logger.warn("Background refresh task is not running, unable to do a manual update")
 
@@ -162,6 +182,14 @@ class RefreshTask:
         if self.running:
             with self.condition:
                 self.condition.notify_all()
+
+    def _seconds_until_next_clock_tick(self):
+        """Seconds until the clock should next be redrawn, or None if the clock is disabled."""
+        clock = get_clock_settings(self.device_config)
+        if not clock["enabled"]:
+            return None
+        # +1s so we wake just after the boundary and render the new minute, not the old one
+        return seconds_until_next_tick(clock["interval_minutes"], time.time()) + 1
 
     def _get_current_datetime(self):
         """Retrieves the current datetime based on the device's configured timezone."""

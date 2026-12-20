@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ plugin.display_name }} Settings</title>
+    <script src="{{ url_for('static', filename='scripts/theme.js') }}"></script>
     <link rel= "stylesheet" type= "text/css" href= "{{ url_for('static',filename='styles/main.css') }}">
     <script src="{{ url_for('static', filename='scripts/response_modal.js') }}"></script>
     <!-- Select2 CSS -->
@@ -25,6 +26,9 @@
             // Gather plugin settings form data
             const form = document.getElementById('settingsForm');
             const scheduleForm = document.getElementById('scheduleForm');
+
+            // Show the browser's own "please fill out this field" message for required fields
+            if (!form.reportValidity()) return;
 
             const formData = new FormData(form);
             let url = '{{ url_for("plugin.update_now") }}';
@@ -175,15 +179,17 @@
     <div class="frame">
         <!-- Include plugin settings -->
   <header class="app-header">
-    <div class="container header-inner">
-      <div class="header-left">
-        <h1 class="title">Calendar Settings</h1>
+    <div class="container header-inner settings-page">
+      <div class="header-span">
+        <div class="header-left">
+          <h1 class="title">Calendar Settings</h1>
+        </div>
       </div>
     </div>
   </header>
 
         <form id = "settingsForm" class="settings-form" onsubmit="return false;">
-            <main class="container main-grid">
+            <main class="container main-grid settings-page">
                 <section class="card settings-card">
 
                     {% include settings_template %}

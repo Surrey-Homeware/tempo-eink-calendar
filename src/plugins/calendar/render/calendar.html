@@ -20,6 +20,48 @@
 
 <script>
     const events = {{ events | tojson }};
+    // null when weather is off. Otherwise {daily: {date: {...}}, entries: bool, show: {icon, temp, desc}, icons: {name: svg}}
+    const weather = {{ weather | tojson }};
+    // Custom day heading text by date (list views), or null for the calendar's own
+    const dayLabels = {{ day_labels | tojson }};
+
+    function weatherNode(w, daily) {
+        const node = document.createElement('span');
+        node.className = 'wx ' + (daily ? 'wx-day' : 'wx-entry');
+        if (weather.show.icon && weather.icons[w.icon]) {
+            const icon = document.createElement('span');
+            icon.className = 'wx-icon';
+            icon.innerHTML = weather.icons[w.icon];
+            node.appendChild(icon);
+        }
+        const parts = [];
+        if (weather.show.temp) parts.push(daily ? `${w.hi}\u00b0 / ${w.lo}\u00b0` : `${w.temp}\u00b0`);
+        if (weather.show.desc) parts.push(w.desc);
+        if (parts.length) {
+            const text = document.createElement('span');
+            text.className = 'wx-text';
+            text.textContent = parts.join(' ');
+            node.appendChild(text);
+        }
+        return node.childNodes.length ? node : null;
+    }
+
+    // Between the date and the weekday in each day heading of the list views
+    function addDayWeather() {
+        if (!weather) return;
+        document.querySelectorAll('tr.fc-list-day').forEach(row => {
+            const w = weather.daily[row.dataset.date];
+            if (weather.onlyUntimed) {
+                // Skip days that have an entry with a set time
+                for (let el = row.nextElementSibling; el && !el.classList.contains('fc-list-day'); el = el.nextElementSibling) {
+                    if (el.dataset.timed) return;
+                }
+            }
+            const cushion = row.querySelector('.fc-list-day-cushion');
+            const node = (w && cushion) ? weatherNode(w, true) : null;
+            if (node) cushion.insertBefore(node, cushion.querySelector('.fc-list-day-side-text'));
+        });
+    }
 
     document.addEventListener('DOMContentLoaded', function () {
         const calendarEl = document.getElementById('calendar');
@@ -50,6 +92,12 @@
             nowIndicator: {{ (plugin_settings.displayNowIndicator == "true") | tojson}},
             fixedWeekCount: false,
             {% if view == 'timeGrid' %}duration: {days : 7 },{% endif %}
+            {% if day_labels %}listDayFormat: function (arg) {
+                const d = arg.date;
+                const key = d.year + '-' + String(d.month + 1).padStart(2, '0') + '-' + String(d.day).padStart(2, '0');
+                return dayLabels[key] || '';
+            },{% endif %}
+            {% if title_text %}titleFormat: function () { return {{ title_text | tojson }}; },{% endif %}
             headerToolbar: {
                 left: '',
                 center: "{{ 'title' if plugin_settings.displayTitle == 'true' else '' }}",
@@ -57,6 +105,14 @@
             },
             slotDuration: "01:00:00",
             eventDidMount: function(info) {
+                // Weather for the time of the entry, right aligned in its row
+                if (!info.event.allDay) info.el.dataset.timed = '1';
+                const w = info.event.extendedProps.weather;
+                if (weather && weather.entries && w) {
+                    const cell = info.el.querySelector('.fc-list-event-title');
+                    const node = cell ? weatherNode(w, false) : null;
+                    if (node) cell.insertBefore(node, cell.firstChild);
+                }
 				var dotEl = info.el.getElementsByClassName('fc-list-event-title')[0].firstChild;
 				if (dotEl) {
 					// dotEl.style.backgroundColor = info.event.backgroundColor;
@@ -64,6 +120,7 @@
             }
         });
         calendar.render();
+        addDayWeather();
     });
 </script>
 

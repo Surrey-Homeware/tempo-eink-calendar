@@ -10,6 +10,16 @@ Tempo displays your Google Calendar feed on an e-ink screen that updates automat
 - No wiring or soldering!
 - Open source
 
+### Features
+
+- Month, week and list views, with several iCal feeds that can each be switched on or off
+- Optional weather (list views) from [Open-Meteo](https://open-meteo.com/), no API key needed: icon, temperature and
+  short description after each day heading and/or on each event. The icons are plain SVG files in
+  `src/plugins/calendar/weather_icons/` that you can edit
+- Date/time clock in a corner of the display, updated with a fast partial refresh where the panel supports it
+- Configurable title and day heading formats (for example `MMM D`)
+- Light, dark or automatic theme for the web interface
+
 Tempo is not only super useful in daily life, but it is also an ideal project for learning to combine 3D printing with Raspberry Pi and e-ink screens. It uses off-the-shelf parts, and it's simple to set up.
 
 ## Required Hardware 

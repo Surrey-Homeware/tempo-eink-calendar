@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>System Settings</title>
 
-  <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='styles/main.css') }}"/>
+  <script src="{{ url_for('static', filename='scripts/theme.js') }}"></script>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='styles/main.css') }}"/>
 
   <script src="{{ url_for('static', filename='scripts/response_modal.js') }}"></script>
   <script>
@@ -75,7 +76,8 @@
 <body>
   <!-- Top bar -->
   <header class="app-header">
-    <div class="container header-inner">
+    <div class="container header-inner settings-page">
+     <div class="header-span">
       <div class="header-left">
         <h1 class="title">System Settings</h1>
       </div>
@@ -93,10 +95,11 @@
           <span>Shutdown</span>
         </button>
       </div>
+     </div>
     </div>
   </header>
 
-  <main class="container main-grid">
+  <main class="container main-grid settings-page">
     <section class="card settings-card">
       <div class="card-head">
         <h2 class="section-title">Device</h2>
@@ -170,6 +173,78 @@
           </div>
         </div>
 
+        <!-- Clock overlay -->
+        <div class="form-row">
+          <label class="form-label">Clock Overlay</label>
+          <label class="check-row slim">
+            <input type="checkbox" id="clockShowTime" name="clockShowTime" {% if clock.show_time %}checked{% endif %}>
+            <span>Show time</span>
+          </label>
+          <div class="grid-inline">
+            <span class="muted">Time format</span>
+            <span class="muted">Font size (px)</span>
+            <input type="text" id="clockTimeFormat" name="clockTimeFormat" class="form-input" maxlength="50"
+                   placeholder="HH:MM" value="{{ clock.time_format }}" />
+            <input type="number" id="clockTimeSize" name="clockTimeSize" class="form-input" inputmode="numeric"
+                   min="{{ clock_min_font }}" max="{{ clock_max_font }}" value="{{ clock.time_font_size }}" />
+          </div>
+          <span class="muted">
+            Tokens: YYYY YY MMMM MMM MM DD dddd ddd HH (24h) hh (12h) mm ss A (AM/PM). "MM" right after "HH:" is minutes.
+            Put literal text in [brackets], e.g. [Updated] HH:MM. strftime codes such as %H:%M also work.
+            To show the date, set the calendar's title format instead (calendar settings).
+          </span>
+        </div>
+
+        <div class="form-row">
+          <label for="clockInterval" class="form-label">Clock Update &amp; Position</label>
+          <div class="grid-inline">
+            <span class="muted">Update every (minutes)</span>
+            <span class="muted">Corner</span>
+            <input type="number" id="clockInterval" name="clockInterval" class="form-input" inputmode="numeric"
+                   min="{{ clock_min_interval }}" max="{{ clock_max_interval }}" value="{{ clock.interval_minutes }}" />
+            <select id="clockPosition" name="clockPosition" class="form-input">
+              {% for pos in clock_positions %}
+              <option value="{{ pos }}" {% if clock.position == pos %}selected{% endif %}>{{ pos.replace('-', ' ').title() }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if clock_partial_supported %}
+          <label class="check-row slim">
+            <input type="checkbox" id="clockPartial" name="clockPartial" {% if clock.partial_refresh %}checked{% endif %}>
+            <span>Partial refresh: only refresh the clock's area</span>
+          </label>
+          <span class="muted">
+            With partial refresh only the clock rectangle updates (the rest of the screen does not flash) and
+            the minimum is {{ clock_min_interval }} minute. The whole screen is refreshed about once an hour to
+            keep colours fresh, because repeated partial refreshes slowly fade them. Without it every clock update
+            is a full screen refresh (about 12 seconds, minimum 3 minutes).
+          </span>
+          {% else %}
+          <span class="muted">
+            This display cannot refresh part of the screen, so every clock update is a full screen refresh
+            (about 12 seconds). Minimum {{ clock_min_interval }} minutes.
+          </span>
+          {% endif %}
+          <span class="muted">The screen is only refreshed if the displayed text actually changed.</span>
+        </div>
+
+        <div class="form-row">
+          <label for="clockMargin" class="form-label">Clock Margins</label>
+          <div class="grid-inline">
+            <span class="muted">Left / right (px)</span>
+            <span class="muted">Top / bottom (px)</span>
+            <input type="number" id="clockMargin" name="clockMargin" class="form-input" inputmode="numeric"
+                   min="0" max="{{ clock_max_margin }}" value="{{ clock.margin }}" />
+            <input type="number" id="clockMarginV" name="clockMarginV" class="form-input" inputmode="numeric"
+                   min="0" max="{{ clock_max_margin }}" value="{{ clock.margin_vertical }}" />
+          </div>
+          <span class="muted">
+            Gap in pixels between the screen edge and the clock text. The calendar's own content stops 16 px
+            from the side edges, so the default of 8 puts the clock halfway between the two. Raise the
+            top/bottom value if the frame hides the clock.
+          </span>
+        </div>
+
         <!-- Collapsible Image Settings -->
         <div class="collapsible" style="display: none;">
           <button type="button" class="collapsible-header" onclick="toggleCollapsible(this)">
@@ -232,7 +307,30 @@
         </button>
       </div>
     </section>
+
+    <!-- Appearance: applies immediately and is remembered by this browser (no Save needed) -->
+    <section class="card settings-card">
+      <div class="card-head">
+        <h2 class="section-title">Appearance</h2>
+      </div>
+      <div class="card-body form settings-form">
+        <div class="form-row">
+          <label for="themeChoice" class="form-label">Theme</label>
+          <select id="themeChoice" class="form-input" onchange="setTheme(this.value)">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="system">Match this device</option>
+          </select>
+          <span class="muted">
+            Changes the look of this web interface only, not the e-ink display. The choice is applied right away and
+            is remembered by this browser (each device or browser you use keeps its own).
+          </span>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <script>document.getElementById('themeChoice').value = getThemeChoice();</script>
 
   {% include 'response_modal.html' %}
 </body>

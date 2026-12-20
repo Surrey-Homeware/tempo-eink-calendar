@@ -11,6 +11,13 @@ plugin_bp = Blueprint("plugin", __name__)
 
 # Removed module-level PLUGINS_DIR - will resolve dynamically in route handlers
 
+def _validate_plugin_settings(device_config, plugin_id, plugin_settings):
+    """Lets the plugin reject invalid settings (raises ValueError with a message for the user)."""
+    plugin_config = device_config.get_plugin(plugin_id)
+    if plugin_config:
+        get_plugin_instance(plugin_config).validate_settings(plugin_settings)
+
+
 @plugin_bp.route('/plugin/<plugin_id>')
 def plugin_page(plugin_id):
     device_config = current_app.config['DEVICE_CONFIG']
@@ -112,12 +119,15 @@ def update_plugin_instance(instance_name):
         plugin_settings.update(handle_request_files(request.files, request.form))
 
         plugin_id = plugin_settings.pop("plugin_id")
+        _validate_plugin_settings(device_config, plugin_id, plugin_settings)
         plugin_instance = playlist_manager.find_plugin(plugin_id, instance_name)
         if not plugin_instance:
             return jsonify({"error": f"Plugin instance: {instance_name} does not exist"}), 500
 
         plugin_instance.settings = plugin_settings
         device_config.write_config()
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     except Exception as e:
         return jsonify({"error": f"An error occurred: {str(e)}"}), 500
     return jsonify({"success": True, "message": f"Updated plugin instance {instance_name}."})
@@ -158,6 +168,7 @@ def update_now():
         plugin_settings = parse_form(request.form)
         plugin_settings.update(handle_request_files(request.files))
         plugin_id = plugin_settings.pop("plugin_id")
+        _validate_plugin_settings(device_config, plugin_id, plugin_settings)
 
         # Check if refresh task is running
         if refresh_task.running:
@@ -173,6 +184,8 @@ def update_now():
             image = plugin.generate_image(plugin_settings, device_config)
             display_manager.display_image(image, image_settings=plugin_config.get("image_settings", []))
             
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
     except Exception as e:
         logger.exception(f"Error in update_now: {str(e)}")
         return jsonify({"error": f"An error occurred: {str(e)}"}), 500

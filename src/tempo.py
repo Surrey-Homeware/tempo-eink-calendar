@@ -163,6 +163,8 @@ if __name__ == '__main__':
             except:
                 pass  # Ignore if we can't get the IP
             
-        serve(app, host="0.0.0.0", port=PORT, threads=1)
+        # Several threads so pages keep loading while a refresh is running (a refresh can take a couple of minutes on a
+        # Pi Zero). The refresh itself runs in its own background thread and manual refreshes are serialised.
+        serve(app, host="0.0.0.0", port=PORT, threads=4)
     finally:
         refresh_task.stop()

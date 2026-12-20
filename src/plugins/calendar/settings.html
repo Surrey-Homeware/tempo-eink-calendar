@@ -49,25 +49,49 @@
 
     <!-- Display -->
     <div class="form-section">
-      <label class="form-label block">Display</label>
+      <div class="form-row">
+        <label class="form-label block">Display</label>
+        <label class="check-row">
+            <input type="checkbox" id="displayTitle" name="displayTitle" value="true"
+                 checked onclick="this.value=this.checked ? 'true' : 'false';">
+            <span class="muted hint">Title</span>
+        </label>      
+      </div>  
 
-      <label class="check-row">
-        <input type="checkbox" id="displayTitle" name="displayTitle" value="true"
-               checked onclick="this.value=this.checked ? 'true' : 'false';">
-        <span>Title</span>
-      </label>
+      <div class="form-row">
+        <label for="titleFormat" class="form-label">Title format</label>
+        <input type="text" id="titleFormat" name="titleFormat" class="form-input" maxlength="50"
+               placeholder="YYYY" value="YYYY">
+        <span class="muted hint">
+          Date format for the title. The default is YYYY
+        </span>
+      </div>
 
-      <label class="check-row">
-        <input type="checkbox" id="displayWeekends" name="displayWeekends" value="true"
-               checked onclick="this.value=this.checked ? 'true' : 'false';">
-        <span>Weekends</span>
-      </label>
+      <div class="form-row form-section" data-visible-modes="listDay,listWeek,listMonth,listYear">
+        <label for="dayFormat" class="form-label">Day heading format</label>
+        <input type="text" id="dayFormat" name="dayFormat" class="form-input" maxlength="50"
+               placeholder="MMMM D, YYYY" value="MMMM D, YYYY">
+        <span class="muted hint">
+          Date text at the start of each day in the list views. Tokens: YYYY YY MMMM MMM MM M DD D. Put literal text in [brackets]. 
+        </span>
+      </div>
 
-      <label class="check-row">
-        <input type="checkbox" id="displayEventTime" name="displayEventTime" value="true"
-               checked onclick="this.value=this.checked ? 'true' : 'false';">
-        <span>Event time</span>
-      </label>
+      <!-- Two options side by side in the right column (the empty label keeps the left column in place) -->
+      <div class="form-row">
+        <span class="form-label"></span>
+        <div class="check-pair">
+          <label class="check-row">
+            <input type="checkbox" id="displayWeekends" name="displayWeekends" value="true"
+                   checked onclick="this.value=this.checked ? 'true' : 'false';">
+            <span>Weekends</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="displayEventTime" name="displayEventTime" value="true"
+                   checked onclick="this.value=this.checked ? 'true' : 'false';">
+            <span>Event time</span>
+          </label>
+        </div>
+      </div>
 
       <div class="check-row" data-visible-modes="timeGridDay,timeGridWeek">
         <label class="check-inline">
@@ -85,6 +109,84 @@
                checked onclick="this.value=this.checked ? 'true' : 'false';">
         <span>Previous days</span>
       </label>
+    </div>
+
+    <div class="form-row">
+        <label for="language" class="form-label">Examples</label>
+        <span class="muted hint">
+          "MMMM D, YYYY" gives December 9, 2026 (the default), 
+          <br>"MMM D" gives Dec 9 (For crowded headers), 
+          <br>"D/M" gives 9/12. The weekday at the right is not affected.
+          <br>"dddd, MMMM DD" gives Friday, December 19, and the strftime code "%^b %d" gives DEC 19 (capitals, Linux).
+          <br>Month and day names are in the device's language, not the calendar's display language.
+        </span>
+    </div>
+
+    <!-- Weather (list views) -->
+    <div class="form-section" data-visible-modes="listDay,listWeek,listMonth,listYear">
+      <label class="form-label block">Weather</label>
+
+      <div class="form-row">
+        <label for="weatherDisplay" class="form-label">Show weather</label>
+        <select id="weatherDisplay" name="weatherDisplay" class="form-input" onchange="updateWeatherOptions()">
+          <option value="off">Off</option>
+          <option value="day">Day Headers</option>
+          <option value="entry">Entries</option>
+          <option value="both">Both: Day Headers and Entries</option>
+        </select>
+      </div>
+
+      <div id="weatherOptions" style="display: none; gap: 14px;">
+      <div class="form-row">
+        <label for="weatherLocation" class="form-label">Location *</label>
+        <input type="text" id="weatherLocation" name="weatherLocation" class="form-input" maxlength="100"
+               placeholder="City name, or latitude,longitude" value="New York">
+      </div>
+
+      <div class="form-row">
+        <span class="form-label"></span>
+        <label class="check-row">
+          <input type="checkbox" id="weatherDayUntimedOnly" name="weatherDayUntimedOnly" value="true"
+                 onclick="this.value=this.checked ? 'true' : 'false';">
+          <span>Day headers: only on days with no timed entries (e.g. all-day only)</span>
+        </label>
+      </div>
+
+      <div class="form-row">
+        <label for="weatherUnits" class="form-label">Temperature</label>
+        <select id="weatherUnits" name="weatherUnits" class="form-input">
+          <option value="celsius">Celsius (&deg;C)</option>
+          <option value="fahrenheit">Fahrenheit (&deg;F)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <span class="form-label"></span>
+          <div class="check-tripple">
+            <label class="check-row">
+              <input type="checkbox" id="weatherShowIcon" name="weatherShowIcon" value="true"
+                   checked onclick="this.value=this.checked ? 'true' : 'false';">
+              <span>Show weather icon</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="weatherShowTemp" name="weatherShowTemp" value="true"
+                     checked onclick="this.value=this.checked ? 'true' : 'false';">
+              <span>Show temperature</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="weatherShowDesc" name="weatherShowDesc" value="true"
+                   checked onclick="this.value=this.checked ? 'true' : 'false';">
+            <span>Show short description</span>
+          </label>
+        </div>
+      </div>
+
+      <span class="muted">
+        Each day shows the high and low and the day's overall weather. An entry shows the weather for the hour
+        it starts (not for all-day entries). Weather data by Open-Meteo.com; the location is sent to Open-Meteo
+        to get the forecast.
+      </span>
+      </div>
     </div>
 
     <!-- Week start / Interval / Font size -->
@@ -142,6 +244,13 @@
       updateViewDependentOptions(value);
     }
 
+    // The weather options only show when weather is on, and then the location can't be left empty
+    function updateWeatherOptions() {
+        const on = document.getElementById('weatherDisplay').value !== 'off';
+        document.getElementById('weatherOptions').style.display = on ? 'grid' : 'none';
+        document.getElementById('weatherLocation').required = on;
+    }
+
     function updateViewDependentOptions(viewMode) {
         const conditionals = document.querySelectorAll('[data-visible-modes]');
 
@@ -159,12 +268,36 @@
         });
     }
 
-    function addCalendarInput(url = '', color = '#007BFF') {
+    function addCalendarInput(url = '', color = '#007BFF', enabled = true) {
         const calendarList = document.getElementById('calendarList');
 
         const wrapper = document.createElement('div');
         wrapper.classList.add('calendar-entry');
         wrapper.classList.add('form-group');
+
+        // On/off switch. The hidden field is always submitted (an unticked checkbox would be left out of the
+        // form and shift the other calendars' values), so the server can tell which link each state belongs to.
+        const enabledValue = document.createElement('input');
+        enabledValue.type = 'hidden';
+        enabledValue.name = 'calendarEnabled[]';
+        enabledValue.value = enabled ? 'true' : 'false';
+
+        const toggle = document.createElement('label');
+        toggle.classList.add('switch');
+        toggle.title = 'Show this calendar';
+        const toggleBox = document.createElement('input');
+        toggleBox.type = 'checkbox';
+        toggleBox.checked = enabled;
+        toggleBox.setAttribute('aria-label', 'Show this calendar');
+        const toggleSlider = document.createElement('span');
+        toggleSlider.classList.add('switch-slider');
+        toggle.appendChild(toggleBox);
+        toggle.appendChild(toggleSlider);
+        const syncEnabled = () => {
+            enabledValue.value = toggleBox.checked ? 'true' : 'false';
+            wrapper.classList.toggle('disabled', !toggleBox.checked);
+        };
+        toggleBox.addEventListener('change', syncEnabled);
 
         const colorInput = document.createElement('input');
         colorInput.type = 'color';
@@ -186,9 +319,12 @@
         removeBtn.classList.add('remove-btn');
         removeBtn.onclick = () => wrapper.remove();
 
+        wrapper.appendChild(toggle);
+        wrapper.appendChild(enabledValue);
         wrapper.appendChild(colorInput);
         wrapper.appendChild(urlInput);
         wrapper.appendChild(removeBtn);
+        syncEnabled();
 
         calendarList.appendChild(wrapper);
     }
@@ -211,6 +347,20 @@
 
             document.getElementById('displayTitle').checked = pluginSettings.displayTitle;
             document.getElementById('displayTitle').value = pluginSettings.displayTitle;
+            document.getElementById('titleFormat').value = pluginSettings.titleFormat || 'YYYY';
+            document.getElementById('dayFormat').value = pluginSettings.dayFormat || 'MMMM D, YYYY';
+
+            document.getElementById('weatherDisplay').value = pluginSettings.weatherDisplay || 'off';
+            document.getElementById('weatherLocation').value = pluginSettings.weatherLocation || 'New York';
+            document.getElementById('weatherDayUntimedOnly').checked = pluginSettings.weatherDayUntimedOnly === 'true';
+            document.getElementById('weatherUnits').value = pluginSettings.weatherUnits || 'celsius';
+            // Unticked boxes are not saved, so only restore them once weather has been configured
+            if (pluginSettings.weatherDisplay !== undefined) {
+                for (const id of ['weatherShowIcon', 'weatherShowTemp', 'weatherShowDesc']) {
+                    document.getElementById(id).checked = pluginSettings[id] === 'true';
+                    document.getElementById(id).value = pluginSettings[id] === 'true' ? 'true' : 'false';
+                }
+            }
 
             document.getElementById('displayWeekends').checked = pluginSettings.displayWeekends;
             document.getElementById('displayWeekends').value = pluginSettings.displayWeekends;
@@ -233,7 +383,9 @@
             if (pluginSettings["calendarURLs[]"]) {
                 calendars = pluginSettings["calendarURLs[]"].map((url, i) => ({
                     url: url || '',
-                    color: pluginSettings["calendarColors[]"][i]  || '#007BFF'
+                    color: pluginSettings["calendarColors[]"][i]  || '#007BFF',
+                    // Settings saved before the switch existed have no value: those calendars stay on
+                    enabled: (pluginSettings["calendarEnabled[]"] || [])[i] !== 'false'
                 }));
             }
         }
@@ -253,10 +405,11 @@
         document.getElementById('fontSize').value = fontSize;
 
         // populate calendars
-        calendars.forEach(({ url, color }) => {
-            addCalendarInput(url, color);
+        calendars.forEach(({ url, color, enabled }) => {
+            addCalendarInput(url, color, enabled !== false);
         });
 
+        updateWeatherOptions();
         updateViewDependentOptions(viewMode)
     });
 </script>

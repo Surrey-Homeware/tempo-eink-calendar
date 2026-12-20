@@ -97,6 +97,31 @@ table, tbody, thead, tr, th, td {
     padding-right: 4px;
 }
 
+/* Weather (list views): between the date and the weekday in the day heading, and right aligned on each entry */
+.wx {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.wx-icon {
+    display: inline-flex;
+    font-size: 22px;
+    line-height: 1;
+}
+
+/* Icons always follow the text size, whatever size the SVG file itself declares */
+.wx-icon svg {
+    width: 1em;
+    height: 1em;
+}
+
+.wx-entry {
+    float: right;
+    margin-left: 10px;
+}
+
 .fc .fc-list-event-dot {
     margin-top: 5px;
 }

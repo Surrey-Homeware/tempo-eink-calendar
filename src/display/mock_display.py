@@ -7,6 +7,12 @@ logger = logging.getLogger(__name__)
 
 class MockDisplay(AbstractDisplay):
     """Mock display for development without hardware."""
+
+    # Pretend to support partial refresh so the clock's partial-refresh logic can be tried without hardware
+    supports_partial_refresh = True
+
+    # Tells the display manager to make the web preview look like the real panel (6 colours, dithered)
+    simulates_eink = True
     
     def __init__(self, device_config):
         self.device_config = device_config
@@ -20,7 +26,8 @@ class MockDisplay(AbstractDisplay):
         """Initialize mock display (no-op for development)."""
         logger.info(f"Mock display initialized: {self.width}x{self.height}")
         
-    def display_image(self, image, image_settings=[]):
+    def display_image(self, image, image_settings=[], region=None):
+        logger.info(f"Mock display: {'partial refresh of region (x, y, w, h) = ' + str(region) if region else 'full refresh'}")
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filepath = os.path.join(self.output_dir, f"display_{timestamp}.png")
         image.save(filepath, "PNG")

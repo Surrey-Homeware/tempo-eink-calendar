@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Help • Add Google Calendar via iCal (Secret URL)</title>
 
-  <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/main.css') }}" />
+  <script src="{{ url_for('static', filename='scripts/theme.js') }}"></script>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles/main.css') }}" />
 
   <style>
     /* Page-specific micro tweaks (still uses your variables) */
@@ -13,7 +14,7 @@
     .steps { counter-reset: step; display: grid; gap: 14px; padding: 0; margin: 0; list-style: none; }
     .step {
       display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start;
-      background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+      background: var(--field-bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
     }
     .step::before{
       counter-increment: step;
@@ -22,9 +23,9 @@
       width: 28px; height: 28px; border-radius: 999px;
       background: var(--brand); color: #fff; font-weight: 700;
     }
-    .kbd { display:inline-block; padding: 1px 6px; border:1px solid var(--outline); border-bottom-width:2px; border-radius:6px; background:#fff; font-weight:600; }
+    .kbd { display:inline-block; padding: 1px 6px; border:1px solid var(--outline); border-bottom-width:2px; border-radius:6px; background: var(--field-bg); font-weight:600; }
     .note { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background: var(--surface-2); }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:#fff; border:1px solid var(--outline); border-radius:8px; padding:2px 6px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--field-bg); border:1px solid var(--outline); border-radius:8px; padding:2px 6px; }
     .bullet { margin: 8px 0 0 22px; }
     .card-body { padding: 18px; } /* ensure default card body spacing */
     .list-compact { margin: 0; padding-left: 18px; }

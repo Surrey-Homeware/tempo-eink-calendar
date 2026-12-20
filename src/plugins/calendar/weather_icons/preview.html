@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Weather icons</title>
+<style>
+  body{font:14px sans-serif;margin:24px;background:#fff;color:#111}
+  .row{display:flex;gap:16px;flex-wrap:wrap}
+  .cell{width:200px;text-align:center;padding:10px;border:1px solid #ddd;border-radius:8px}
+  .cell img{display:block;margin:0 auto 6px}
+  .sizes{display:flex;gap:10px;align-items:flex-end;justify-content:center;margin-bottom:6px}
+  .sizes img{margin:0}
+  canvas{image-rendering:pixelated;display:block;margin:0 auto 6px;background:#ebebe6}
+  .hint{color:#666;font-size:12px}
+</style></head><body>
+<h2>Weather icons</h2>
+<p>Top: plain browser rendering at 22 px (the size on the calendar), 44 px and 88 px. Below: the 22 px icon as the
+e-ink panel shows it (6 colours, dithered), enlarged 8&times;. Reload the page after editing a file.</p>
+<div class="row" id="row"></div>
+<script>
+  for (const n of ["clear","clear-night","partly","partly-night","cloudy","fog","drizzle","rain","snow","thunder"]) {
+    row.insertAdjacentHTML("beforeend",
+      `<div class="cell"><div class="sizes">` + [22,44,88].map(s => `<img src="${n}.svg" width="${s}" height="${s}" alt="">`).join("") +
+      `</div><canvas id="c-${n}" width="22" height="22" style="width:176px;height:176px"></canvas>${n}</div>`);
+  }
+
+  // Same palette and Floyd-Steinberg dithering as src/utils/eink_sim.py (keep the two in step)
+  const PALETTE = [[26,27,38],[235,235,230],[45,110,70],[40,80,170],[170,45,40],[220,200,60]];
+  function dither(ctx, w, h) {
+    const img = ctx.getImageData(0, 0, w, h), d = img.data;
+    const f = new Float32Array(w * h * 3);
+    for (let i = 0; i < w * h; i++) {
+      const a = d[i*4+3] / 255;                      // transparent pixels show the white background
+      for (let c = 0; c < 3; c++) f[i*3+c] = d[i*4+c] * a + 255 * (1 - a);
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 3;
+      let best = 0, bd = Infinity;
+      PALETTE.forEach((p, k) => {
+        const e = (f[i]-p[0])**2 + (f[i+1]-p[1])**2 + (f[i+2]-p[2])**2;
+        if (e < bd) { bd = e; best = k; }
+      });
+      const p = PALETTE[best];
+      for (let c = 0; c < 3; c++) {
+        const err = f[i+c] - p[c];
+        f[i+c] = p[c];
+        if (x+1 < w)           f[i+3+c]       += err * 7/16;
+        if (y+1 < h) {
+          if (x > 0)           f[i+3*w-3+c]   += err * 3/16;
+                               f[i+3*w+c]     += err * 5/16;
+          if (x+1 < w)         f[i+3*w+3+c]   += err * 1/16;
+        }
+        d[(y*w+x)*4+c] = p[c];
+      }
+      d[(y*w+x)*4+3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  for (const n of ["clear","clear-night","partly","partly-night","cloudy","fog","drizzle","rain","snow","thunder"]) {
+    const im = new Image();
+    im.onload = () => {
+      const ctx = document.getElementById("c-" + n).getContext("2d", {willReadFrequently: true});
+      ctx.drawImage(im, 0, 0, 22, 22);
+      dither(ctx, 22, 22);
+    };
+    im.src = n + ".svg";
+  }
+</script></body></html>

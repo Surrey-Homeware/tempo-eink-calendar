@@ -30,6 +30,10 @@ class InkyDisplay(AbstractDisplay):
         self.inky_display = auto()
         self.inky_display.set_border(self.inky_display.BLACK)
 
+        # Partial refresh (set_region) needs inky >= 2.7.0 and a Spectra 6 Impression
+        self.supports_partial_refresh = hasattr(self.inky_display, "set_region")
+        logger.info(f"Inky partial refresh supported: {self.supports_partial_refresh}")
+
         # store display resolution in device config
         if not self.device_config.get_config("resolution"):
             self.device_config.update_value(
@@ -37,7 +41,7 @@ class InkyDisplay(AbstractDisplay):
                 [int(self.inky_display.width), int(self.inky_display.height)], 
                 write=True)
 
-    def display_image(self, image, image_settings=[]):
+    def display_image(self, image, image_settings=[], region=None):
         
         """
         Displays the provided image on the Inky display.
@@ -48,6 +52,9 @@ class InkyDisplay(AbstractDisplay):
         Args:
             image (PIL.Image): The image to be displayed.
             image_settings (list, optional): Additional settings to modify image rendering.
+            region (tuple, optional): (x, y, width, height) of the only area that changed. If the
+                display supports it, only this rectangle is refreshed (at the faster, less
+                colour-saturated FAST speed, which is fine for black text on white).
 
         Raises:
             ValueError: If no image is provided.
@@ -57,6 +64,18 @@ class InkyDisplay(AbstractDisplay):
         if not image:
             raise ValueError(f"No image provided.")
 
-        # Display the image on the Inky display
-        self.inky_display.set_image(image)
-        self.inky_display.show()
+        display = self.inky_display
+        display.set_image(image)
+
+        if region is not None and self.supports_partial_refresh:
+            logger.info(f"Partial refresh of region (x, y, w, h) = {region}")
+            display.set_region(*region)
+            if hasattr(display, "FAST"):
+                display.speed = display.FAST
+        else:
+            if hasattr(display, "reset_region"):
+                display.reset_region()
+            if hasattr(display, "speed") and hasattr(display, "NORMAL"):
+                display.speed = display.NORMAL
+
+        display.show()

@@ -1,5 +1,8 @@
 from flask import Blueprint, request, jsonify, current_app, render_template, Response
 from utils.time_utils import calculate_seconds
+from utils.clock_utils import (parse_clock_form, get_clock_settings, POSITIONS,
+                               MIN_INTERVAL_MINUTES, MIN_INTERVAL_MINUTES_PARTIAL, MAX_INTERVAL_MINUTES,
+                               MIN_FONT_SIZE, MAX_FONT_SIZE, MAX_MARGIN)
 from datetime import datetime, timedelta
 import os
 import pytz
@@ -29,7 +32,13 @@ settings_bp = Blueprint("settings", __name__)
 def settings_page():
     device_config = current_app.config['DEVICE_CONFIG']
     timezones = sorted(pytz.all_timezones_set)
-    return render_template('settings.html', device_settings=device_config.get_config(), timezones = timezones)
+    partial_supported = current_app.config['DISPLAY_MANAGER'].supports_partial_refresh
+    return render_template('settings.html', device_settings=device_config.get_config(), timezones = timezones,
+                           clock=get_clock_settings(device_config), clock_positions=POSITIONS,
+                           clock_partial_supported=partial_supported,
+                           clock_min_interval=MIN_INTERVAL_MINUTES_PARTIAL if partial_supported else MIN_INTERVAL_MINUTES,
+                           clock_max_interval=MAX_INTERVAL_MINUTES, clock_min_font=MIN_FONT_SIZE,
+                           clock_max_font=MAX_FONT_SIZE, clock_max_margin=MAX_MARGIN)
 
 @settings_bp.route('/save_settings', methods=['POST'])
 def save_settings():
@@ -52,6 +61,12 @@ def save_settings():
         if plugin_cycle_interval_seconds > 86400 or plugin_cycle_interval_seconds <= 0:
             return jsonify({"error": "Plugin cycle interval must be less than 24 hours"}), 400
 
+        try:
+            clock_settings = parse_clock_form(form_data, current_app.config['DISPLAY_MANAGER'].supports_partial_refresh)
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+        previous_clock_settings = get_clock_settings(device_config)
+
         settings = {
             "name": form_data.get("deviceName"),
             "orientation": form_data.get("orientation"),
@@ -60,6 +75,7 @@ def save_settings():
             "timezone": form_data.get("timezoneName"),
             "time_format": form_data.get("timeFormat"),
             "plugin_cycle_interval_seconds": plugin_cycle_interval_seconds,
+            "clock": clock_settings,
             "image_settings": {
                 "saturation": float(form_data.get("saturation", "1.0")),
                 "brightness": float(form_data.get("brightness", "1.0")),
@@ -69,8 +85,8 @@ def save_settings():
         }
         device_config.update_config(settings)
 
-        if plugin_cycle_interval_seconds != previous_interval_seconds:
-            # wake the background thread up to signal interval config change
+        if plugin_cycle_interval_seconds != previous_interval_seconds or clock_settings != previous_clock_settings:
+            # wake the background thread up to signal interval/clock config change
             refresh_task = current_app.config['REFRESH_TASK']
             refresh_task.signal_config_change()
     except RuntimeError as e:
