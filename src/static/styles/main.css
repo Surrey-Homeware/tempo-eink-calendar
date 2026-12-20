@@ -207,6 +207,7 @@ body{
   width: 100%;
   max-height: 72vh;
   object-fit: contain;
+  image-rendering: pixelated; /* keep the simulated e-ink dither crisp */
   background: #fff;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);

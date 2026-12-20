@@ -38,3 +38,7 @@ python src/tempo.py --dev
 ```
 
 **That's it!** Open http://localhost:8080 and start developing.
+
+In `--dev` mode the preview is passed through a simulation of the Spectra 6 panel (six colours, Floyd-Steinberg
+dithering, see `src/utils/eink_sim.py`), so small icons and thin text look as they will on the display. Adjust
+`PALETTE` there if your panel's colours differ.
